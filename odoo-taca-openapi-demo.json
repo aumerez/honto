@@ -1,0 +1,8282 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Odoo TACA demo – API resumida",
+  "version": "20.0-demo",
+  "description": "Subconjunto de la API JSON-2 de Odoo 20 para el demo TACA (servicios de mantenimiento de calderas).\n\nFlujo: oportunidad (crm.lead) → cotización (sale.order) → confirmar → orden de servicio (project.task en el proyecto 2; se enlaza al pedido con write sale_order_id) → horas (account.analytic.line) → mantenimiento de calderas (maintenance.request) → facturas (account.move).\n\nCada llamada es POST /json/2/<modelo>/<método> con un JSON de argumentos con nombre.\nCabeceras: Authorization: bearer <API key> y X-Odoo-Database: taca_demo.\nKeys: honto_lectura = solo lectura (create/write/acciones devuelven 403); honto_integracion = lectura y escritura.\nOdoo devuelve false (no null) en campos vacíos; many2one se lee como [id, nombre] y se escribe con el id.\nLos IDs de etapas y catálogos en las descripciones se tomaron de la base al generar el archivo."
+ },
+ "servers": [
+  {
+   "url": "https://odoo.honto.ai:8443"
+  }
+ ],
+ "security": [
+  {
+   "apiKey": []
+  }
+ ],
+ "tags": [
+  {
+   "name": "Clientes"
+  },
+  {
+   "name": "Catálogo de servicios"
+  },
+  {
+   "name": "Oportunidades"
+  },
+  {
+   "name": "Cotizaciones y pedidos"
+  },
+  {
+   "name": "Órdenes de servicio"
+  },
+  {
+   "name": "Horas trabajadas"
+  },
+  {
+   "name": "Calderas y equipos"
+  },
+  {
+   "name": "Mantenimiento"
+  },
+  {
+   "name": "Facturas"
+  },
+  {
+   "name": "Técnicos"
+  }
+ ],
+ "paths": {
+  "/json/2/res.partner/search_read": {
+   "post": {
+    "tags": [
+     "Clientes"
+    ],
+    "operationId": "res_partner__search_read",
+    "summary": "Buscar Contact",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "is_company",
+            "parent_id",
+            "ref",
+            "vat",
+            "email",
+            "phone",
+            "street",
+            "city",
+            "state_id",
+            "country_id",
+            "comment",
+            "customer_rank"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/res_partner"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/res.partner/create": {
+   "post": {
+    "tags": [
+     "Clientes"
+    ],
+    "operationId": "res_partner__create",
+    "summary": "Crear Contact",
+    "description": "Acepta uno o varios registros; devuelve sus IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/res_partner_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/res.partner/write": {
+   "post": {
+    "tags": [
+     "Clientes"
+    ],
+    "operationId": "res_partner__write",
+    "summary": "Modificar Contact",
+    "description": "Aplica los mismos valores a todos los IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/res_partner_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/product.product/search_read": {
+   "post": {
+    "tags": [
+     "Catálogo de servicios"
+    ],
+    "operationId": "product_product__search_read",
+    "summary": "Buscar Product Variant",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "default_code",
+            "type",
+            "lst_price",
+            "standard_price",
+            "uom_id",
+            "categ_id",
+            "sale_ok",
+            "description_sale"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/product_product"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/search_read": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__search_read",
+    "summary": "Buscar Lead",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "type",
+            "partner_id",
+            "partner_name",
+            "contact_name",
+            "email_from",
+            "phone",
+            "stage_id",
+            "user_id",
+            "team_id",
+            "expected_revenue",
+            "probability",
+            "priority",
+            "date_deadline",
+            "description",
+            "won_status",
+            "lost_reason_id",
+            "order_ids",
+            "active",
+            "create_date"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/crm_lead"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/search_count": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__search_count",
+    "summary": "Contar Lead",
+    "description": "Funciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/formatted_read_group": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__formatted_read_group",
+    "summary": "Agrupar y totalizar Lead",
+    "description": "Para tableros: p.ej. groupby [\"stage_id\"], aggregates [\"__count\",\"expected_revenue:sum\"]. Fechas se agrupan con \"campo:month\", \"campo:week\", etc.\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "groupby": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "stage_id"
+          ]
+         },
+         "aggregates": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "__count"
+          ]
+         },
+         "order": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "groupby"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Group"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/create": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__create",
+    "summary": "Crear Lead",
+    "description": "Acepta uno o varios registros; devuelve sus IDs. Para crear una oportunidad (no un lead) envía type=\"opportunity\".\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/crm_lead_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/write": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__write",
+    "summary": "Modificar Lead",
+    "description": "Aplica los mismos valores a todos los IDs. Ej: mover de etapa con {\"stage_id\": 3}.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/crm_lead_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/action_set_won": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__action_set_won",
+    "summary": "Marcar oportunidad como ganada",
+    "description": "Pasa la oportunidad a la etapa ganada.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/action_set_lost": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__action_set_lost",
+    "summary": "Marcar oportunidad como perdida",
+    "description": "Archiva la oportunidad; opcionalmente indica lost_reason_id. Valores: 1=Demasiado caro, 2=No tenemos gente/habilidades, 3=No hay suficientes existencias\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         },
+         "lost_reason_id": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "ids"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/crm.lead/message_post": {
+   "post": {
+    "tags": [
+     "Oportunidades"
+    ],
+    "operationId": "crm_lead__message_post",
+    "summary": "Agregar nota o mensaje a Lead",
+    "description": "Con subtype_xmlid \"mail.mt_note\" queda como nota interna; con \"mail.mt_comment\" notifica a los seguidores.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros",
+          "maxItems": 1
+         },
+         "body": {
+          "type": "string",
+          "description": "Texto (HTML permitido)"
+         },
+         "message_type": {
+          "type": "string",
+          "enum": [
+           "comment"
+          ],
+          "default": "comment"
+         },
+         "subtype_xmlid": {
+          "type": "string",
+          "enum": [
+           "mail.mt_note",
+           "mail.mt_comment"
+          ],
+          "default": "mail.mt_note"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "body",
+         "message_type"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "description": "ID del mensaje creado"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/search_read": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__search_read",
+    "summary": "Buscar Sales Order",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "state",
+            "partner_id",
+            "date_order",
+            "validity_date",
+            "commitment_date",
+            "user_id",
+            "opportunity_id",
+            "client_order_ref",
+            "origin",
+            "order_line",
+            "amount_untaxed",
+            "amount_tax",
+            "amount_total",
+            "invoice_status",
+            "project_id",
+            "note",
+            "currency_id"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/sale_order"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/search_count": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__search_count",
+    "summary": "Contar Sales Order",
+    "description": "Funciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/formatted_read_group": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__formatted_read_group",
+    "summary": "Agrupar y totalizar Sales Order",
+    "description": "Para tableros: p.ej. groupby [\"stage_id\"], aggregates [\"__count\",\"expected_revenue:sum\"]. Fechas se agrupan con \"campo:month\", \"campo:week\", etc.\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "groupby": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "stage_id"
+          ]
+         },
+         "aggregates": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "__count"
+          ]
+         },
+         "order": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "groupby"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Group"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/create": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__create",
+    "summary": "Crear Sales Order",
+    "description": "Acepta uno o varios registros; devuelve sus IDs. Las líneas van en order_line: [[0,0,{\"product_id\":2,\"product_uom_qty\":1}]]; el precio sale del catálogo si no se envía price_unit.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/sale_order_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/write": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__write",
+    "summary": "Modificar Sales Order",
+    "description": "Aplica los mismos valores a todos los IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/sale_order_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/action_confirm": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__action_confirm",
+    "summary": "Confirmar cotización",
+    "description": "Convierte la cotización en pedido (state=sale). En este demo NO crea tareas solo: crea la orden de servicio con project.task/create (project_id=2) y luego enlázala con project.task/write {\"sale_order_id\": <pedido>}.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/action_cancel": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__action_cancel",
+    "summary": "Cancelar cotización o pedido",
+    "description": "Pasa a state=cancel.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order/message_post": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order__message_post",
+    "summary": "Agregar nota o mensaje a Sales Order",
+    "description": "Con subtype_xmlid \"mail.mt_note\" queda como nota interna; con \"mail.mt_comment\" notifica a los seguidores.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros",
+          "maxItems": 1
+         },
+         "body": {
+          "type": "string",
+          "description": "Texto (HTML permitido)"
+         },
+         "message_type": {
+          "type": "string",
+          "enum": [
+           "comment"
+          ],
+          "default": "comment"
+         },
+         "subtype_xmlid": {
+          "type": "string",
+          "enum": [
+           "mail.mt_note",
+           "mail.mt_comment"
+          ],
+          "default": "mail.mt_note"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "body",
+         "message_type"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "description": "ID del mensaje creado"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/sale.order.line/search_read": {
+   "post": {
+    "tags": [
+     "Cotizaciones y pedidos"
+    ],
+    "operationId": "sale_order_line__search_read",
+    "summary": "Buscar Sales Order Line",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "order_id",
+            "sequence",
+            "display_type",
+            "product_id",
+            "name",
+            "product_uom_qty",
+            "price_unit",
+            "discount",
+            "price_subtotal",
+            "price_total",
+            "qty_delivered",
+            "qty_invoiced",
+            "task_id"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/sale_order_line"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/search_read": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__search_read",
+    "summary": "Buscar Task",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "project_id",
+            "stage_id",
+            "state",
+            "partner_id",
+            "sale_order_id",
+            "sale_line_id",
+            "user_ids",
+            "date_deadline",
+            "priority",
+            "allocated_hours",
+            "effective_hours",
+            "remaining_hours",
+            "progress",
+            "description",
+            "parent_id",
+            "create_date"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/project_task"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/search_count": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__search_count",
+    "summary": "Contar Task",
+    "description": "Funciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/formatted_read_group": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__formatted_read_group",
+    "summary": "Agrupar y totalizar Task",
+    "description": "Para tableros: p.ej. groupby [\"stage_id\"], aggregates [\"__count\",\"expected_revenue:sum\"]. Fechas se agrupan con \"campo:month\", \"campo:week\", etc.\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "groupby": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "stage_id"
+          ]
+         },
+         "aggregates": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "__count"
+          ]
+         },
+         "order": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "groupby"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Group"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/create": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__create",
+    "summary": "Crear Task",
+    "description": "Acepta uno o varios registros; devuelve sus IDs. Orden de servicio: project_id=2. Para enlazarla a su pedido llama después a project.task/write con {\"sale_order_id\": PEDIDO} (en create Odoo lo ignora).\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/project_task_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/write": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__write",
+    "summary": "Modificar Task",
+    "description": "Aplica los mismos valores a todos los IDs. Ej: mover de etapa con {\"stage_id\": 77}; enlazar a su pedido con {\"sale_order_id\": PEDIDO}.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/project_task_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/project.task/message_post": {
+   "post": {
+    "tags": [
+     "Órdenes de servicio"
+    ],
+    "operationId": "project_task__message_post",
+    "summary": "Agregar nota o mensaje a Task",
+    "description": "Con subtype_xmlid \"mail.mt_note\" queda como nota interna; con \"mail.mt_comment\" notifica a los seguidores.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros",
+          "maxItems": 1
+         },
+         "body": {
+          "type": "string",
+          "description": "Texto (HTML permitido)"
+         },
+         "message_type": {
+          "type": "string",
+          "enum": [
+           "comment"
+          ],
+          "default": "comment"
+         },
+         "subtype_xmlid": {
+          "type": "string",
+          "enum": [
+           "mail.mt_note",
+           "mail.mt_comment"
+          ],
+          "default": "mail.mt_note"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "body",
+         "message_type"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "description": "ID del mensaje creado"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/account.analytic.line/search_read": {
+   "post": {
+    "tags": [
+     "Horas trabajadas"
+    ],
+    "operationId": "account_analytic_line__search_read",
+    "summary": "Buscar Analytic Line",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "date",
+            "name",
+            "employee_id",
+            "project_id",
+            "task_id",
+            "unit_amount",
+            "so_line"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/account_analytic_line"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/account.analytic.line/create": {
+   "post": {
+    "tags": [
+     "Horas trabajadas"
+    ],
+    "operationId": "account_analytic_line__create",
+    "summary": "Crear Analytic Line",
+    "description": "Acepta uno o varios registros; devuelve sus IDs. Registra horas: unit_amount en horas, task_id y employee_id; el proyecto se toma de la tarea.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/account_analytic_line_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.equipment/search_read": {
+   "post": {
+    "tags": [
+     "Calderas y equipos"
+    ],
+    "operationId": "maintenance_equipment__search_read",
+    "summary": "Buscar Maintenance Equipment",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "category_id",
+            "partner_id",
+            "model",
+            "serial_no",
+            "effective_date",
+            "warranty_date",
+            "technician_user_id",
+            "maintenance_team_id",
+            "maintenance_count",
+            "maintenance_open_count",
+            "note"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/maintenance_equipment"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.equipment/create": {
+   "post": {
+    "tags": [
+     "Calderas y equipos"
+    ],
+    "operationId": "maintenance_equipment__create",
+    "summary": "Crear Maintenance Equipment",
+    "description": "Acepta uno o varios registros; devuelve sus IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/maintenance_equipment_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.equipment/write": {
+   "post": {
+    "tags": [
+     "Calderas y equipos"
+    ],
+    "operationId": "maintenance_equipment__write",
+    "summary": "Modificar Maintenance Equipment",
+    "description": "Aplica los mismos valores a todos los IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/maintenance_equipment_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/search_read": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__search_read",
+    "summary": "Buscar Maintenance Request",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "equipment_id",
+            "category_id",
+            "maintenance_type",
+            "stage_id",
+            "priority",
+            "schedule_date",
+            "duration",
+            "user_ids",
+            "employee_id",
+            "maintenance_team_id",
+            "description",
+            "close_date",
+            "create_date"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/maintenance_request"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/search_count": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__search_count",
+    "summary": "Contar Maintenance Request",
+    "description": "Funciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/formatted_read_group": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__formatted_read_group",
+    "summary": "Agrupar y totalizar Maintenance Request",
+    "description": "Para tableros: p.ej. groupby [\"stage_id\"], aggregates [\"__count\",\"expected_revenue:sum\"]. Fechas se agrupan con \"campo:month\", \"campo:week\", etc.\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "groupby": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "stage_id"
+          ]
+         },
+         "aggregates": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "__count"
+          ]
+         },
+         "order": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "groupby"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Group"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/create": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__create",
+    "summary": "Crear Maintenance Request",
+    "description": "Acepta uno o varios registros; devuelve sus IDs.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vals_list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/components/schemas/maintenance_request_create"
+          }
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "vals_list"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/write": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__write",
+    "summary": "Modificar Maintenance Request",
+    "description": "Aplica los mismos valores a todos los IDs. Ej: pasar a \"Reparado\" con {\"stage_id\": 3}.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros"
+         },
+         "vals": {
+          "$ref": "#/components/schemas/maintenance_request_write"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "vals"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/maintenance.request/message_post": {
+   "post": {
+    "tags": [
+     "Mantenimiento"
+    ],
+    "operationId": "maintenance_request__message_post",
+    "summary": "Agregar nota o mensaje a Maintenance Request",
+    "description": "Con subtype_xmlid \"mail.mt_note\" queda como nota interna; con \"mail.mt_comment\" notifica a los seguidores.\n\nRequiere la key de escritura (honto_integracion).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 1,
+          "description": "IDs de los registros",
+          "maxItems": 1
+         },
+         "body": {
+          "type": "string",
+          "description": "Texto (HTML permitido)"
+         },
+         "message_type": {
+          "type": "string",
+          "enum": [
+           "comment"
+          ],
+          "default": "comment"
+         },
+         "subtype_xmlid": {
+          "type": "string",
+          "enum": [
+           "mail.mt_note",
+           "mail.mt_comment"
+          ],
+          "default": "mail.mt_note"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "ids",
+         "body",
+         "message_type"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "description": "ID del mensaje creado"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/account.move/search_read": {
+   "post": {
+    "tags": [
+     "Facturas"
+    ],
+    "operationId": "account_move__search_read",
+    "summary": "Buscar Journal Entry",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "move_type",
+            "state",
+            "partner_id",
+            "invoice_date",
+            "invoice_date_due",
+            "invoice_origin",
+            "amount_untaxed",
+            "amount_tax",
+            "amount_total",
+            "amount_residual",
+            "payment_state",
+            "currency_id",
+            "ref"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/account_move"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/account.move/search_count": {
+   "post": {
+    "tags": [
+     "Facturas"
+    ],
+    "operationId": "account_move__search_count",
+    "summary": "Contar Journal Entry",
+    "description": "Funciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/account.move/formatted_read_group": {
+   "post": {
+    "tags": [
+     "Facturas"
+    ],
+    "operationId": "account_move__formatted_read_group",
+    "summary": "Agrupar y totalizar Journal Entry",
+    "description": "Para tableros: p.ej. groupby [\"stage_id\"], aggregates [\"__count\",\"expected_revenue:sum\"]. Fechas se agrupan con \"campo:month\", \"campo:week\", etc.\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "groupby": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "stage_id"
+          ]
+         },
+         "aggregates": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "__count"
+          ]
+         },
+         "order": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "groupby"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Group"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/json/2/hr.employee/search_read": {
+   "post": {
+    "tags": [
+     "Técnicos"
+    ],
+    "operationId": "hr_employee__search_read",
+    "summary": "Buscar Employee",
+    "description": "Para leer un registro por ID usa domain [[\"id\",\"=\",ID]].\n\nFunciona con la key de lectura (honto_lectura).",
+    "parameters": [
+     {
+      "name": "X-Odoo-Database",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "const": "taca_demo",
+       "default": "taca_demo"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "$ref": "#/components/schemas/Domain"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "id",
+            "display_name",
+            "name",
+            "job_title",
+            "department_id",
+            "work_email",
+            "work_phone",
+            "user_id",
+            "parent_id",
+            "hourly_cost"
+           ]
+          },
+          "description": "Campos a devolver. Pídelos siempre explícitamente.",
+          "default": [
+           "id",
+           "display_name"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "default": 80
+         },
+         "offset": {
+          "type": "integer",
+          "default": 0
+         },
+         "order": {
+          "type": "string",
+          "example": "create_date desc"
+         },
+         "context": {
+          "$ref": "#/components/schemas/Context"
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/hr_employee"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error de Odoo (acceso denegado, validación, registro inexistente)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "apiKey": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Domain": {
+    "type": "array",
+    "items": {},
+    "example": [
+     [
+      "stage_id",
+      "=",
+      2
+     ]
+    ],
+    "description": "Dominio Odoo: lista de condiciones [campo, operador, valor]; por defecto se combinan con AND. Operadores: =, !=, >, >=, <, <=, in, not in, ilike, =ilike, child_of. Ej: [[\"state\",\"=\",\"sale\"],[\"amount_total\",\">\",1000]]"
+   },
+   "Context": {
+    "type": "object",
+    "additionalProperties": true,
+    "example": {
+     "lang": "es_VE"
+    }
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "odoo.exceptions.AccessError"
+     },
+     "message": {
+      "type": "string"
+     },
+     "arguments": {
+      "type": "array"
+     },
+     "context": {
+      "type": "object"
+     },
+     "debug": {
+      "type": "string"
+     }
+    }
+   },
+   "Group": {
+    "type": "object",
+    "additionalProperties": true,
+    "description": "Una fila por grupo: claves de agrupación (many2one como [id, nombre]), los agregados pedidos (\"campo:sum\", \"__count\") y \"__extra_domain\"."
+   },
+   "res_partner": {
+    "type": "object",
+    "title": "Contact",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre"
+     },
+     "is_company": {
+      "type": "boolean",
+      "title": "Es una empresa",
+      "readOnly": true
+     },
+     "parent_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Empresa relacionada"
+     },
+     "ref": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Referencia"
+     },
+     "vat": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "TIN"
+     },
+     "email": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Teléfono"
+     },
+     "street": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Calle"
+     },
+     "city": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Ciudad"
+     },
+     "state_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.country.state, o false",
+      "title": "Estado"
+     },
+     "country_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.country, o false",
+      "title": "País"
+     },
+     "comment": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Notas"
+     },
+     "customer_rank": {
+      "oneOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Rango del cliente"
+     }
+    }
+   },
+   "res_partner_write": {
+    "type": "object",
+    "title": "Contact (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Nombre"
+     },
+     "parent_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Empresa relacionada"
+     },
+     "ref": {
+      "type": "string",
+      "title": "Referencia"
+     },
+     "vat": {
+      "type": "string",
+      "title": "TIN"
+     },
+     "email": {
+      "type": "string",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Teléfono"
+     },
+     "street": {
+      "type": "string",
+      "title": "Calle"
+     },
+     "city": {
+      "type": "string",
+      "title": "Ciudad"
+     },
+     "state_id": {
+      "type": "integer",
+      "description": "ID de res.country.state",
+      "title": "Estado"
+     },
+     "country_id": {
+      "type": "integer",
+      "description": "ID de res.country",
+      "title": "País"
+     },
+     "comment": {
+      "type": "string",
+      "title": "Notas"
+     },
+     "customer_rank": {
+      "type": "integer",
+      "title": "Rango del cliente"
+     }
+    },
+    "additionalProperties": false
+   },
+   "res_partner_create": {
+    "type": "object",
+    "title": "Contact (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Nombre"
+     },
+     "parent_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Empresa relacionada"
+     },
+     "ref": {
+      "type": "string",
+      "title": "Referencia"
+     },
+     "vat": {
+      "type": "string",
+      "title": "TIN"
+     },
+     "email": {
+      "type": "string",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Teléfono"
+     },
+     "street": {
+      "type": "string",
+      "title": "Calle"
+     },
+     "city": {
+      "type": "string",
+      "title": "Ciudad"
+     },
+     "state_id": {
+      "type": "integer",
+      "description": "ID de res.country.state",
+      "title": "Estado"
+     },
+     "country_id": {
+      "type": "integer",
+      "description": "ID de res.country",
+      "title": "País"
+     },
+     "comment": {
+      "type": "string",
+      "title": "Notas"
+     },
+     "customer_rank": {
+      "type": "integer",
+      "title": "Rango del cliente"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "product_product": {
+    "type": "object",
+    "title": "Product Variant",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre"
+     },
+     "default_code": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Referencia interna"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "consu",
+       "service",
+       "combo"
+      ],
+      "description": "consu=Bienes, service=Servicio, combo=Combo",
+      "title": "Tipo de producto"
+     },
+     "lst_price": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Precio de venta"
+     },
+     "standard_price": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Costo"
+     },
+     "uom_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de uom.uom, o false",
+      "title": "Unidad"
+     },
+     "categ_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de product.category, o false",
+      "title": "Categoría del producto"
+     },
+     "sale_ok": {
+      "type": "boolean",
+      "title": "Ventas"
+     },
+     "description_sale": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descripción de ventas"
+     }
+    }
+   },
+   "crm_lead": {
+    "type": "object",
+    "title": "Lead",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Oportunidad"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "opportunity"
+      ],
+      "description": "lead=Lead, opportunity=Oportunidad",
+      "title": "Tipo"
+     },
+     "partner_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Contacto"
+     },
+     "partner_name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre de la empresa"
+     },
+     "contact_name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre del contacto"
+     },
+     "email_from": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Teléfono"
+     },
+     "stage_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de crm.stage, o false. Valores: 1=Nuevo, 2=Calificado, 3=Propuesta, 4=Ganado",
+      "title": "Etapa"
+     },
+     "user_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.users, o false",
+      "title": "Vendedor"
+     },
+     "team_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de crm.team, o false",
+      "title": "Equipo de ventas"
+     },
+     "expected_revenue": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Ingreso esperado"
+     },
+     "probability": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Probabilidad"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Baja, 1=Medio, 2=Alta, 3=Muy alta",
+      "title": "Prioridad"
+     },
+     "date_deadline": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cierre esperado"
+     },
+     "description": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Notas"
+     },
+     "won_status": {
+      "type": "string",
+      "enum": [
+       "won",
+       "lost",
+       "pending"
+      ],
+      "description": "won=Ganado, lost=Perdido, pending=Pendiente",
+      "title": "Ganado/Perdido",
+      "readOnly": true
+     },
+     "lost_reason_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de crm.lost.reason, o false. Valores: 1=Demasiado caro, 2=No tenemos gente/habilidades, 3=No hay suficientes existencias",
+      "title": "Motivo de pérdida"
+     },
+     "order_ids": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "IDs de sale.order",
+      "title": "Órdenes"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Activo"
+     },
+     "create_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Creado el",
+      "readOnly": true
+     }
+    }
+   },
+   "crm_lead_write": {
+    "type": "object",
+    "title": "Lead (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Oportunidad"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "opportunity"
+      ],
+      "description": "lead=Lead, opportunity=Oportunidad",
+      "title": "Tipo"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Contacto"
+     },
+     "partner_name": {
+      "type": "string",
+      "title": "Nombre de la empresa"
+     },
+     "contact_name": {
+      "type": "string",
+      "title": "Nombre del contacto"
+     },
+     "email_from": {
+      "type": "string",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Teléfono"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de crm.stage. Valores: 1=Nuevo, 2=Calificado, 3=Propuesta, 4=Ganado",
+      "title": "Etapa"
+     },
+     "user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Vendedor"
+     },
+     "team_id": {
+      "type": "integer",
+      "description": "ID de crm.team",
+      "title": "Equipo de ventas"
+     },
+     "expected_revenue": {
+      "type": "number",
+      "title": "Ingreso esperado"
+     },
+     "probability": {
+      "type": "number",
+      "title": "Probabilidad"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Baja, 1=Medio, 2=Alta, 3=Muy alta",
+      "title": "Prioridad"
+     },
+     "date_deadline": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Cierre esperado"
+     },
+     "description": {
+      "type": "string",
+      "title": "Notas"
+     },
+     "lost_reason_id": {
+      "type": "integer",
+      "description": "ID de crm.lost.reason. Valores: 1=Demasiado caro, 2=No tenemos gente/habilidades, 3=No hay suficientes existencias",
+      "title": "Motivo de pérdida"
+     },
+     "order_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre sale.order: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Órdenes"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Activo"
+     }
+    },
+    "additionalProperties": false
+   },
+   "crm_lead_create": {
+    "type": "object",
+    "title": "Lead (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Oportunidad"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "opportunity"
+      ],
+      "description": "lead=Lead, opportunity=Oportunidad",
+      "title": "Tipo"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Contacto"
+     },
+     "partner_name": {
+      "type": "string",
+      "title": "Nombre de la empresa"
+     },
+     "contact_name": {
+      "type": "string",
+      "title": "Nombre del contacto"
+     },
+     "email_from": {
+      "type": "string",
+      "title": "Correo electrónico"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Teléfono"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de crm.stage. Valores: 1=Nuevo, 2=Calificado, 3=Propuesta, 4=Ganado",
+      "title": "Etapa"
+     },
+     "user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Vendedor"
+     },
+     "team_id": {
+      "type": "integer",
+      "description": "ID de crm.team",
+      "title": "Equipo de ventas"
+     },
+     "expected_revenue": {
+      "type": "number",
+      "title": "Ingreso esperado"
+     },
+     "probability": {
+      "type": "number",
+      "title": "Probabilidad"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Baja, 1=Medio, 2=Alta, 3=Muy alta",
+      "title": "Prioridad"
+     },
+     "date_deadline": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Cierre esperado"
+     },
+     "description": {
+      "type": "string",
+      "title": "Notas"
+     },
+     "lost_reason_id": {
+      "type": "integer",
+      "description": "ID de crm.lost.reason. Valores: 1=Demasiado caro, 2=No tenemos gente/habilidades, 3=No hay suficientes existencias",
+      "title": "Motivo de pérdida"
+     },
+     "order_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre sale.order: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Órdenes"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Activo"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "sale_order": {
+    "type": "object",
+    "title": "Sales Order",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Referencia de la orden"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "sent",
+       "sale",
+       "cancel"
+      ],
+      "description": "draft=Cotización, sent=Cotización enviada, sale=Orden de venta, cancel=Cancelado",
+      "title": "Estado",
+      "readOnly": true
+     },
+     "partner_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Cliente"
+     },
+     "date_order": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha de la orden"
+     },
+     "validity_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Vencimiento"
+     },
+     "commitment_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Entrega prometida"
+     },
+     "user_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.users, o false",
+      "title": "Vendedor"
+     },
+     "opportunity_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de crm.lead, o false",
+      "title": "Oportunidad"
+     },
+     "client_order_ref": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Referencia del cliente"
+     },
+     "origin": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Documento origen"
+     },
+     "order_line": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "IDs de sale.order.line",
+      "title": "Líneas de la orden"
+     },
+     "amount_untaxed": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Subtotal",
+      "readOnly": true
+     },
+     "amount_tax": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Impuestos",
+      "readOnly": true
+     },
+     "amount_total": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Total",
+      "readOnly": true
+     },
+     "invoice_status": {
+      "type": "string",
+      "enum": [
+       "upselling",
+       "invoiced",
+       "to invoice",
+       "no"
+      ],
+      "description": "upselling=Oportunidad de venta adicional, invoiced=Facturado por completo, to invoice=Por facturar, no=Nada que facturar",
+      "title": "Estado de la factura",
+      "readOnly": true
+     },
+     "project_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.project, o false. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "note": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Términos y condiciones"
+     },
+     "currency_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.currency, o false",
+      "title": "Moneda",
+      "readOnly": true
+     }
+    }
+   },
+   "sale_order_write": {
+    "type": "object",
+    "title": "Sales Order (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Referencia de la orden"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Cliente"
+     },
+     "date_order": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha de la orden"
+     },
+     "validity_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Vencimiento"
+     },
+     "commitment_date": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Entrega prometida"
+     },
+     "user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Vendedor"
+     },
+     "opportunity_id": {
+      "type": "integer",
+      "description": "ID de crm.lead",
+      "title": "Oportunidad"
+     },
+     "client_order_ref": {
+      "type": "string",
+      "title": "Referencia del cliente"
+     },
+     "origin": {
+      "type": "string",
+      "title": "Documento origen"
+     },
+     "order_line": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre sale.order.line: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Líneas de la orden"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "note": {
+      "type": "string",
+      "title": "Términos y condiciones"
+     }
+    },
+    "additionalProperties": false
+   },
+   "sale_order_create": {
+    "type": "object",
+    "title": "Sales Order (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Referencia de la orden"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Cliente"
+     },
+     "date_order": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha de la orden"
+     },
+     "validity_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Vencimiento"
+     },
+     "commitment_date": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Entrega prometida"
+     },
+     "user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Vendedor"
+     },
+     "opportunity_id": {
+      "type": "integer",
+      "description": "ID de crm.lead",
+      "title": "Oportunidad"
+     },
+     "client_order_ref": {
+      "type": "string",
+      "title": "Referencia del cliente"
+     },
+     "origin": {
+      "type": "string",
+      "title": "Documento origen"
+     },
+     "order_line": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre sale.order.line: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Líneas de la orden"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "note": {
+      "type": "string",
+      "title": "Términos y condiciones"
+     }
+    },
+    "required": [
+     "partner_id"
+    ],
+    "additionalProperties": false
+   },
+   "sale_order_line": {
+    "type": "object",
+    "title": "Sales Order Line",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "order_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de sale.order, o false",
+      "title": "Referencia de la orden"
+     },
+     "sequence": {
+      "oneOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Secuencia"
+     },
+     "display_type": {
+      "type": "string",
+      "enum": [
+       "line_section",
+       "line_subsection",
+       "line_note"
+      ],
+      "description": "line_section=Sección, line_subsection=Subsección, line_note=Nota",
+      "title": "Mostrar tipo"
+     },
+     "product_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de product.product, o false",
+      "title": "Producto"
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descripción"
+     },
+     "product_uom_qty": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cantidad"
+     },
+     "price_unit": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Precio unitario"
+     },
+     "discount": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descuento (%)"
+     },
+     "price_subtotal": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Subtotal",
+      "readOnly": true
+     },
+     "price_total": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Total",
+      "readOnly": true
+     },
+     "qty_delivered": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cantidad de entrega"
+     },
+     "qty_invoiced": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cantidad facturada",
+      "readOnly": true
+     },
+     "task_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.task, o false",
+      "title": "Generated Task"
+     }
+    }
+   },
+   "project_task": {
+    "type": "object",
+    "title": "Task",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Título"
+     },
+     "project_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.project, o false. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyectos"
+     },
+     "stage_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.task.type, o false. Etapas del proyecto \"Órdenes de servicio TACA\" (id 2): 72=New, 73=In Progress, 76=Programada, 77=En ejecución, 78=Ejecutada, 79=Cerrada, 74=Done, 75=Cancelled",
+      "title": "Etapa"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "01_in_progress",
+       "02_changes_requested",
+       "03_approved",
+       "1_done",
+       "1_canceled",
+       "04_waiting_normal"
+      ],
+      "description": "01_in_progress=En progreso, 02_changes_requested=Cambios solicitados, 03_approved=Aprobada, 1_done=Hecha, 1_canceled=Cancelada, 04_waiting_normal=En espera",
+      "title": "Estado"
+     },
+     "partner_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Cliente"
+     },
+     "sale_order_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de sale.order, o false",
+      "title": "Orden de venta",
+      "readOnly": true
+     },
+     "sale_line_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de sale.order.line, o false",
+      "title": "Artículo de la orden de venta"
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "IDs de res.users",
+      "title": "Personas asignadas"
+     },
+     "date_deadline": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha límite"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Prioridad baja, 1=Prioridad media, 2=Alta prioridad, 3=Urgente",
+      "title": "Prioridad"
+     },
+     "allocated_hours": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Tiempo asignado"
+     },
+     "effective_hours": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Tiempo utilizado",
+      "readOnly": true
+     },
+     "remaining_hours": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Tiempo restante",
+      "readOnly": true
+     },
+     "progress": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Progreso",
+      "readOnly": true
+     },
+     "description": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descripción"
+     },
+     "parent_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.task, o false",
+      "title": "Tarea principal"
+     },
+     "create_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Creado el",
+      "readOnly": true
+     }
+    }
+   },
+   "project_task_write": {
+    "type": "object",
+    "title": "Task (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Título"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyectos"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de project.task.type. Etapas del proyecto \"Órdenes de servicio TACA\" (id 2): 72=New, 73=In Progress, 76=Programada, 77=En ejecución, 78=Ejecutada, 79=Cerrada, 74=Done, 75=Cancelled",
+      "title": "Etapa"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "01_in_progress",
+       "02_changes_requested",
+       "03_approved",
+       "1_done",
+       "1_canceled",
+       "04_waiting_normal"
+      ],
+      "description": "01_in_progress=En progreso, 02_changes_requested=Cambios solicitados, 03_approved=Aprobada, 1_done=Hecha, 1_canceled=Cancelada, 04_waiting_normal=En espera",
+      "title": "Estado"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Cliente"
+     },
+     "sale_order_id": {
+      "type": "integer",
+      "description": "ID de sale.order",
+      "title": "Orden de venta"
+     },
+     "sale_line_id": {
+      "type": "integer",
+      "description": "ID de sale.order.line",
+      "title": "Artículo de la orden de venta"
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre res.users: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Personas asignadas"
+     },
+     "date_deadline": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha límite"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Prioridad baja, 1=Prioridad media, 2=Alta prioridad, 3=Urgente",
+      "title": "Prioridad"
+     },
+     "allocated_hours": {
+      "type": "number",
+      "title": "Tiempo asignado"
+     },
+     "description": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "parent_id": {
+      "type": "integer",
+      "description": "ID de project.task",
+      "title": "Tarea principal"
+     }
+    },
+    "additionalProperties": false
+   },
+   "project_task_create": {
+    "type": "object",
+    "title": "Task (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Título"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyectos"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de project.task.type. Etapas del proyecto \"Órdenes de servicio TACA\" (id 2): 72=New, 73=In Progress, 76=Programada, 77=En ejecución, 78=Ejecutada, 79=Cerrada, 74=Done, 75=Cancelled",
+      "title": "Etapa"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "01_in_progress",
+       "02_changes_requested",
+       "03_approved",
+       "1_done",
+       "1_canceled",
+       "04_waiting_normal"
+      ],
+      "description": "01_in_progress=En progreso, 02_changes_requested=Cambios solicitados, 03_approved=Aprobada, 1_done=Hecha, 1_canceled=Cancelada, 04_waiting_normal=En espera",
+      "title": "Estado"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Cliente"
+     },
+     "sale_line_id": {
+      "type": "integer",
+      "description": "ID de sale.order.line",
+      "title": "Artículo de la orden de venta"
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre res.users: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Personas asignadas"
+     },
+     "date_deadline": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha límite"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Prioridad baja, 1=Prioridad media, 2=Alta prioridad, 3=Urgente",
+      "title": "Prioridad"
+     },
+     "allocated_hours": {
+      "type": "number",
+      "title": "Tiempo asignado"
+     },
+     "description": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "parent_id": {
+      "type": "integer",
+      "description": "ID de project.task",
+      "title": "Tarea principal"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "account_analytic_line": {
+    "type": "object",
+    "title": "Analytic Line",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha"
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descripción"
+     },
+     "employee_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de hr.employee, o false",
+      "title": "Empleado"
+     },
+     "project_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.project, o false. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "task_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de project.task, o false",
+      "title": "Tarea"
+     },
+     "unit_amount": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cantidad"
+     },
+     "so_line": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de sale.order.line, o false",
+      "title": "Artículo de la orden de venta"
+     }
+    }
+   },
+   "account_analytic_line_write": {
+    "type": "object",
+    "title": "Analytic Line (valores a escribir)",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha"
+     },
+     "name": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "employee_id": {
+      "type": "integer",
+      "description": "ID de hr.employee",
+      "title": "Empleado"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "task_id": {
+      "type": "integer",
+      "description": "ID de project.task",
+      "title": "Tarea"
+     },
+     "unit_amount": {
+      "type": "number",
+      "title": "Cantidad"
+     },
+     "so_line": {
+      "type": "integer",
+      "description": "ID de sale.order.line",
+      "title": "Artículo de la orden de venta"
+     }
+    },
+    "additionalProperties": false
+   },
+   "account_analytic_line_create": {
+    "type": "object",
+    "title": "Analytic Line (valores para crear)",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha"
+     },
+     "name": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "employee_id": {
+      "type": "integer",
+      "description": "ID de hr.employee",
+      "title": "Empleado"
+     },
+     "project_id": {
+      "type": "integer",
+      "description": "ID de project.project. Proyectos: 1=Interno, 2=Órdenes de servicio TACA",
+      "title": "Proyecto"
+     },
+     "task_id": {
+      "type": "integer",
+      "description": "ID de project.task",
+      "title": "Tarea"
+     },
+     "unit_amount": {
+      "type": "number",
+      "title": "Cantidad"
+     },
+     "so_line": {
+      "type": "integer",
+      "description": "ID de sale.order.line",
+      "title": "Artículo de la orden de venta"
+     }
+    },
+    "required": [
+     "task_id",
+     "unit_amount",
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "maintenance_equipment": {
+    "type": "object",
+    "title": "Maintenance Equipment",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre del equipo"
+     },
+     "category_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.equipment.category, o false. Valores: 1=Calderas, 2=Otros equipos industriales",
+      "title": "Categoría del equipo"
+     },
+     "partner_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Proveedor"
+     },
+     "model": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Modelo"
+     },
+     "serial_no": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Número de serie"
+     },
+     "effective_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha efectiva"
+     },
+     "warranty_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha de vencimiento de la garantía"
+     },
+     "technician_user_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.users, o false",
+      "title": "Técnico"
+     },
+     "maintenance_team_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.team, o false",
+      "title": "Equipo de mantenimiento"
+     },
+     "maintenance_count": {
+      "oneOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cuenta de mantenimiento",
+      "readOnly": true
+     },
+     "maintenance_open_count": {
+      "oneOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Mantenimiento actual",
+      "readOnly": true
+     },
+     "note": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nota"
+     }
+    }
+   },
+   "maintenance_equipment_write": {
+    "type": "object",
+    "title": "Maintenance Equipment (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Nombre del equipo"
+     },
+     "category_id": {
+      "type": "integer",
+      "description": "ID de maintenance.equipment.category. Valores: 1=Calderas, 2=Otros equipos industriales",
+      "title": "Categoría del equipo"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Proveedor"
+     },
+     "model": {
+      "type": "string",
+      "title": "Modelo"
+     },
+     "serial_no": {
+      "type": "string",
+      "title": "Número de serie"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha efectiva"
+     },
+     "warranty_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha de vencimiento de la garantía"
+     },
+     "technician_user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Técnico"
+     },
+     "maintenance_team_id": {
+      "type": "integer",
+      "description": "ID de maintenance.team",
+      "title": "Equipo de mantenimiento"
+     },
+     "note": {
+      "type": "string",
+      "title": "Nota"
+     }
+    },
+    "additionalProperties": false
+   },
+   "maintenance_equipment_create": {
+    "type": "object",
+    "title": "Maintenance Equipment (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Nombre del equipo"
+     },
+     "category_id": {
+      "type": "integer",
+      "description": "ID de maintenance.equipment.category. Valores: 1=Calderas, 2=Otros equipos industriales",
+      "title": "Categoría del equipo"
+     },
+     "partner_id": {
+      "type": "integer",
+      "description": "ID de res.partner",
+      "title": "Proveedor"
+     },
+     "model": {
+      "type": "string",
+      "title": "Modelo"
+     },
+     "serial_no": {
+      "type": "string",
+      "title": "Número de serie"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha efectiva"
+     },
+     "warranty_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha de vencimiento de la garantía"
+     },
+     "technician_user_id": {
+      "type": "integer",
+      "description": "ID de res.users",
+      "title": "Técnico"
+     },
+     "maintenance_team_id": {
+      "type": "integer",
+      "description": "ID de maintenance.team",
+      "title": "Equipo de mantenimiento"
+     },
+     "note": {
+      "type": "string",
+      "title": "Nota"
+     }
+    },
+    "required": [
+     "name",
+     "category_id"
+    ],
+    "additionalProperties": false
+   },
+   "maintenance_request": {
+    "type": "object",
+    "title": "Maintenance Request",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Mantenimientos"
+     },
+     "equipment_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.equipment, o false",
+      "title": "Equipo"
+     },
+     "category_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.equipment.category, o false. Valores: 1=Calderas, 2=Otros equipos industriales",
+      "title": "Categoría",
+      "readOnly": true
+     },
+     "maintenance_type": {
+      "type": "string",
+      "enum": [
+       "corrective",
+       "preventive"
+      ],
+      "description": "corrective=Correctivo, preventive=Preventivo",
+      "title": "Tipo de mantenimiento"
+     },
+     "stage_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.stage, o false. Valores: 1=Nueva solicitud, 2=En progreso, 3=Reparado, 4=Desechar",
+      "title": "Etapa"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Muy baja, 1=Baja, 2=Normal, 3=Alta",
+      "title": "Prioridad"
+     },
+     "schedule_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha programada"
+     },
+     "duration": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Duración",
+      "readOnly": true
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "IDs de res.users",
+      "title": "Técnicos"
+     },
+     "employee_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de hr.employee, o false",
+      "title": "Empleado"
+     },
+     "maintenance_team_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de maintenance.team, o false",
+      "title": "Equipo"
+     },
+     "description": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Descripción"
+     },
+     "close_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha de cierre"
+     },
+     "create_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+        "example": "2026-12-31 14:00:00"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Creado el",
+      "readOnly": true
+     }
+    }
+   },
+   "maintenance_request_write": {
+    "type": "object",
+    "title": "Maintenance Request (valores a escribir)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Mantenimientos"
+     },
+     "equipment_id": {
+      "type": "integer",
+      "description": "ID de maintenance.equipment",
+      "title": "Equipo"
+     },
+     "maintenance_type": {
+      "type": "string",
+      "enum": [
+       "corrective",
+       "preventive"
+      ],
+      "description": "corrective=Correctivo, preventive=Preventivo",
+      "title": "Tipo de mantenimiento"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de maintenance.stage. Valores: 1=Nueva solicitud, 2=En progreso, 3=Reparado, 4=Desechar",
+      "title": "Etapa"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Muy baja, 1=Baja, 2=Normal, 3=Alta",
+      "title": "Prioridad"
+     },
+     "schedule_date": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha programada"
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre res.users: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Técnicos"
+     },
+     "employee_id": {
+      "type": "integer",
+      "description": "ID de hr.employee",
+      "title": "Empleado"
+     },
+     "maintenance_team_id": {
+      "type": "integer",
+      "description": "ID de maintenance.team",
+      "title": "Equipo"
+     },
+     "description": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "close_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha de cierre"
+     }
+    },
+    "additionalProperties": false
+   },
+   "maintenance_request_create": {
+    "type": "object",
+    "title": "Maintenance Request (valores para crear)",
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Mantenimientos"
+     },
+     "equipment_id": {
+      "type": "integer",
+      "description": "ID de maintenance.equipment",
+      "title": "Equipo"
+     },
+     "maintenance_type": {
+      "type": "string",
+      "enum": [
+       "corrective",
+       "preventive"
+      ],
+      "description": "corrective=Correctivo, preventive=Preventivo",
+      "title": "Tipo de mantenimiento"
+     },
+     "stage_id": {
+      "type": "integer",
+      "description": "ID de maintenance.stage. Valores: 1=Nueva solicitud, 2=En progreso, 3=Reparado, 4=Desechar",
+      "title": "Etapa"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "0=Muy baja, 1=Baja, 2=Normal, 3=Alta",
+      "title": "Prioridad"
+     },
+     "schedule_date": {
+      "type": "string",
+      "description": "UTC, \"YYYY-MM-DD HH:MM:SS\"",
+      "example": "2026-12-31 14:00:00",
+      "title": "Fecha programada"
+     },
+     "user_ids": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      },
+      "description": "Comandos Odoo sobre res.users: [[0,0,{valores}]] crea, [[4,id]] enlaza, [[6,0,[ids]]] reemplaza",
+      "title": "Técnicos"
+     },
+     "employee_id": {
+      "type": "integer",
+      "description": "ID de hr.employee",
+      "title": "Empleado"
+     },
+     "maintenance_team_id": {
+      "type": "integer",
+      "description": "ID de maintenance.team",
+      "title": "Equipo"
+     },
+     "description": {
+      "type": "string",
+      "title": "Descripción"
+     },
+     "close_date": {
+      "type": "string",
+      "format": "date",
+      "example": "2026-12-31",
+      "title": "Fecha de cierre"
+     }
+    },
+    "required": [
+     "name",
+     "equipment_id"
+    ],
+    "additionalProperties": false
+   },
+   "account_move": {
+    "type": "object",
+    "title": "Journal Entry",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Número"
+     },
+     "move_type": {
+      "type": "string",
+      "enum": [
+       "entry",
+       "out_invoice",
+       "out_refund",
+       "in_invoice",
+       "in_refund",
+       "out_receipt",
+       "in_receipt"
+      ],
+      "description": "entry=Asiento contable, out_invoice=Factura de cliente, out_refund=Nota de crédito del cliente, in_invoice=Factura de proveedor, in_refund=Nota de crédito de proveedor, out_receipt=Recibo de ventas, in_receipt=Recibo de compra",
+      "title": "Tipo"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "posted",
+       "cancel"
+      ],
+      "description": "draft=Borrador, posted=Registrado, cancel=Cancelado",
+      "title": "Estado",
+      "readOnly": true
+     },
+     "partner_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.partner, o false",
+      "title": "Contacto"
+     },
+     "invoice_date": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha de la factura"
+     },
+     "invoice_date_due": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "example": "2026-12-31"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Fecha de vencimiento"
+     },
+     "invoice_origin": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Origen",
+      "readOnly": true
+     },
+     "amount_untaxed": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Subtotal",
+      "readOnly": true
+     },
+     "amount_tax": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Impuesto",
+      "readOnly": true
+     },
+     "amount_total": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Total",
+      "readOnly": true
+     },
+     "amount_residual": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Cantidad por pagar",
+      "readOnly": true
+     },
+     "payment_state": {
+      "type": "string",
+      "enum": [
+       "not_paid",
+       "in_payment",
+       "paid",
+       "partial",
+       "reversed",
+       "blocked",
+       "invoicing_legacy"
+      ],
+      "description": "not_paid=Sin pagar, in_payment=En proceso de pago, paid=Pagado, partial=Pagado parcialmente, reversed=Revertido, blocked=Bloqueado, invoicing_legacy=Sistema de facturación anterior",
+      "title": "Estado del pago",
+      "readOnly": true
+     },
+     "currency_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.currency, o false",
+      "title": "Moneda"
+     },
+     "ref": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Referencia"
+     }
+    }
+   },
+   "hr_employee": {
+    "type": "object",
+    "title": "Employee",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "display_name": {
+      "type": "string",
+      "readOnly": true
+     },
+     "name": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre del empleado"
+     },
+     "job_title": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Nombre del puesto"
+     },
+     "department_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de hr.department, o false",
+      "title": "Departamento"
+     },
+     "work_email": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Correo de trabajo"
+     },
+     "work_phone": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Teléfono laboral"
+     },
+     "user_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de res.users, o false",
+      "title": "Usuario"
+     },
+     "parent_id": {
+      "oneOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "[id, nombre] de hr.employee, o false",
+      "title": "Gerente"
+     },
+     "hourly_cost": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "const": false
+       }
+      ],
+      "description": "false si está vacío",
+      "title": "Costo por hora"
+     }
+    }
+   }
+  }
+ }
+}
